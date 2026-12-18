@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "English Listening Lab",
+  "short_name": "Listening Lab",
+  "description": "英語リスニング・書き取り・内容理解学習アプリ",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6fb",
+  "theme_color": "#172554",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172554">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>English Listening Lab</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;color:#172033;background:#f4f6fb}
+*{box-sizing:border-box}body{margin:0}header{background:#172554;color:white;padding:22px 18px 18px}
+header h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#dbeafe;font-size:13px}
+main{max-width:760px;margin:auto;padding:16px}.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:16px}
+button,.tab{border:0;border-radius:12px;padding:11px 14px;font:inherit;cursor:pointer}
+.tab{background:#e2e8f0;color:#26334d;white-space:nowrap}.tab.active{background:#1d4ed8;color:white}
+.panel,.stat{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #0f172a0a}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:14px 0 8px}
+.small{font-size:12px;color:#64748b}.muted{color:#64748b}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}
+select,textarea,input{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:11px;font:inherit;background:white}
+textarea{min-height:90px;resize:vertical}
+.primary{background:#1d4ed8;color:white;font-weight:700}.secondary{background:#e2e8f0;color:#172033}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.controls button{flex:1}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat strong{display:block;font-size:24px;color:#1d4ed8}.stat span{font-size:12px;color:#64748b}
+.question{padding:12px;background:#f8fafc;border-radius:12px;margin:10px 0}
+.choice{display:block;margin:8px 0;font-weight:400}.choice input{width:auto;margin-right:7px}
+.notice{padding:11px;background:#eff6ff;border-radius:10px;color:#1e40af;font-size:13px}
+.result{padding:12px;background:#f1f5f9;border-radius:12px;margin-top:12px}
+.hidden{display:none!important}
+footer{text-align:center;color:#64748b;font-size:11px;padding:20px}
+</style>
+</head>
+<body>
+<header><h1>English Listening Lab</h1><p>自分のペースで、聞く・書く・理解する。</p></header>
+<main>
+<nav class="tabs">
+<button class="tab active" data-tab="study">学習</button>
+<button class="tab" data-tab="review">復習</button>
+<button class="tab" data-tab="record">学習記録</button>
+</nav>
+<section id="study">
+<div class="panel">
+<h2>学習内容を選ぶ</h2>
+<div class="grid">
+<div><label for="level">難易度</label><select id="level"><option>中学基礎</option><option>中学標準</option><option>高校基礎</option><option>大学受験</option></select></div>
+<div><label for="length">英文の長さ</label><select id="length"><option value="short">短文</option><option value="medium">中文</option><option value="long">長文</option></select></div>
+</div>
+<label for="category">ジャンル</label><select id="category"><option value="all">おまかせ</option><option value="daily">日常会話</option><option value="school">学校・学習</option><option value="news">ニュース・社会</option></select>
+<div class="controls"><button class="primary" id="newBtn">問題を出す</button><button class="secondary" id="randomBtn">別の英文</button><button class="secondary" id="reviewQuickBtn">復習する</button><button class="secondary" id="autoNewBtn">新しい英文を自動作成</button></div>
+</div>
+<div class="panel" id="lesson">
+<div class="small" id="meta">まず「問題を出す」を押してください。</div>
+<h2 id="lessonTitle">リスニング問題</h2>
+<p id="instruction">英文を音声で聞き、聞こえた内容を書き取ってみましょう。</p>
+<div class="controls">
+<button class="primary" id="playBtn">▶ 再生</button><button class="secondary" id="pauseBtn">一時停止</button><button class="secondary" id="slowBtn">ゆっくり再生</button><button class="secondary" id="sentenceBtn">一文ずつ再生</button><button class="secondary" id="restartBtn">最初から</button>
+</div>
+<div class="controls">
+<button class="secondary" id="changePassageBtn">英文を変更する</button>
+<button class="secondary" id="nextPassageBtn">別の英文に切り替える</button>
+</div>
+<p class="small">学習途中でも別の英文に切り替えられます。入力中の解答は保存されないため、必要なら先に記録してください。</p>
+<label for="voiceSelect">英語音声</label><select id="voiceSelect"><option value="">端末の標準英語音声</option></select><div class="small">音声は端末・ブラウザに搭載された英語音声を使用します。声の自然さ・種類は端末やOSによって異なります。</div><div class="small" id="sourceStatus">教材：収録英文・端末内で自動作成する学習英文</div>
+<div class="notice" style="margin-top:10px">「新しい英文を自動作成」では、外部AIなしで端末内の語彙・文型データから学習英文を作ります。組み合わせ型の教材であり、実際のニュース記事を自動取得する機能ではありません。</div>
+<div id="editPassageBox" class="question hidden">
+<b>学習する英文を変更</b>
+<label for="customTitle">タイトル</label><input id="customTitle" placeholder="例：A Day at the Museum">
+<label for="customText">英文</label><textarea id="customText" placeholder="ここに学習したい英文を貼り付けます"></textarea>
+<label for="customJa">日本語訳（任意）</label><textarea id="customJa" placeholder="日本語訳を入力できます"></textarea>
+<div class="controls"><button class="primary" id="applyPassageBtn">この英文で学習する</button><button class="secondary" id="cancelEditBtn">キャンセル</button></div>
+</div>
+<label for="dictation">① 英文を書き取る</label><textarea id="dictation" placeholder="聞こえた英文を入力してください"></textarea>
+<label for="meaning">② 日本語で意味・内容を書く</label><textarea id="meaning" placeholder="聞き取った内容を日本語でまとめてください"></textarea>
+<div id="quiz"></div>
+<button class="primary" id="submitBtn" style="width:100%;margin-top:12px">答え合わせ・記録する</button>
+<div id="feedback" class="result hidden"></div>
+</div>
+</section>
+<section id="review" class="hidden">
+<div class="panel"><h2>復習メニュー</h2>
+<p class="small">間違えた問題・最近学習した英文・苦手な難易度を優先して復習できます。</p>
+<div class="controls"><button class="primary" id="missedReviewBtn">間違えた問題を復習</button><button class="secondary" id="recentReviewBtn">最近の英文を復習</button></div>
+<div id="reviewList">まだ記録がありません。</div></div>
+</section>
+<section id="record" class="hidden">
+<h2>学習記録</h2>
+<div class="grid"><div class="stat"><strong id="total">0</strong><span>学習回数</span></div><div class="stat"><strong id="average">—</strong><span>内容理解の平均正答率</span></div></div>
+<div class="panel"><h3>これまでの記録</h3><div id="historyList" class="small">まだ記録がありません。</div></div>
+<div class="panel"><h3>苦手分野の目安</h3><div id="weaknessList" class="small">学習を続けると、難易度別の成績を表示します。</div></div>
+<div class="panel"><h3>データ管理</h3><button class="secondary" id="exportBtn">記録をバックアップ（JSON）</button><button class="secondary" id="clearBtn" style="margin-left:6px">記録を消去</button></div>
+</section>
+</main>
+<footer>改訂v4 · 学習記録・生成教材はこの端末のブラウザ内に保存されます。定期的にJSONバックアップを作成してください。</footer>
+<script>
+const lessons=[
+{id:1,level:"中学基礎",length:"short",category:"daily",title:"A Busy Morning",text:"I usually get up at seven. I eat breakfast with my family, and then I walk to school.",ja:"私はたいてい7時に起きます。家族と朝食を食べ、それから歩いて学校へ行きます。",qs:[["What time does the speaker usually get up?",["At six","At seven","At eight"],1],["Who does the speaker eat breakfast with?",["Friends","Teachers","Family"],2],["How does the speaker go to school?",["By bus","On foot","By train"],1]]},
+{id:2,level:"中学標準",length:"medium",category:"school",title:"A New Library",text:"Our school library has changed a lot this year. It now has more comfortable chairs and a quiet area for group study. Many students visit it after class because they can read books and work together there.",ja:"私たちの学校の図書館は今年大きく変わりました。今では、より座り心地のよい椅子とグループ学習用の静かな場所があります。多くの生徒が授業後に訪れ、そこで本を読んだり一緒に勉強したりします。",qs:[["What was added to the library?",["A café","Comfortable chairs and a study area","A sports room"],1],["When do many students visit?",["Before breakfast","During lunch","After class"],2],["What can students do there?",["Read and work together","Play video games","Watch movies"],0]]},
+{id:3,level:"高校基礎",length:"long",category:"news",title:"Community Gardens",text:"In many cities, people are turning empty spaces into community gardens. These gardens provide fresh vegetables, but their value goes beyond food. Neighbors meet, share knowledge, and learn how to care for the environment. Some local governments support these projects by offering land and basic equipment.",ja:"多くの都市で、人々は空き地を地域菜園に変えています。菜園は新鮮な野菜を提供しますが、その価値は食べ物だけにとどまりません。近隣住民が出会い、知識を共有し、環境の世話の仕方を学びます。土地や基本的な設備を提供して、こうした計画を支援する自治体もあります。",qs:[["What are people creating in empty spaces?",["Parking lots","Community gardens","Shopping centers"],1],["What is one benefit besides food?",["Neighbors build connections","Traffic becomes faster","Houses become cheaper"],0],["How do some local governments help?",["By providing land and equipment","By closing the gardens","By selling vegetables"],0]]},
+{id:4,level:"大学受験",length:"long",category:"school",title:"Learning from Mistakes",text:"Making mistakes is often treated as a sign of failure, but research on learning suggests a different view. When students receive useful feedback and have another chance to try, errors can help them understand a subject more deeply. The important point is not simply to make mistakes, but to examine why they happened and what can be changed next time.",ja:"間違いは失敗のしるしとして扱われがちですが、学習に関する研究は異なる見方を示しています。生徒が役立つフィードバックを受け、再挑戦する機会を得ると、誤りは教科をより深く理解する助けになります。重要なのは単に間違えることではなく、なぜ起きたのか、次に何を変えられるのかを検討することです。",qs:[["What does the passage suggest about errors?",["They always prevent learning","They can support deeper understanding","They should be ignored"],1],["What helps students learn from errors?",["Useful feedback and another try","Avoiding difficult subjects","Memorizing every answer"],0],["What is the main point?",["Never make mistakes","Finish quickly","Examine why mistakes happened"],2]]}
+,{id:5,level:"中学基礎",length:"short",category:"daily",title:"At the Station",text:"Excuse me. Does this train stop at Central Station? Yes, but you need to change trains at the next station.",ja:"すみません。この電車は中央駅に停まりますか。はい、でも次の駅で乗り換える必要があります。",qs:[["Where does the speaker want to go?",["Central Station","The airport","The library"],0],["What must the speaker do?",["Buy a bus ticket","Change trains","Walk"],1],["Where should the speaker change trains?",["At the last station","At the next station","At Central Station"],1]]}
+,{id:6,level:"中学標準",length:"medium",category:"daily",title:"Making Weekend Plans",text:"Are you doing anything this Saturday? I was thinking of visiting the science museum. That sounds interesting. Would you like to go together? Sure. I have to finish my homework first, but I should be free by noon.",ja:"今週の土曜日は何か予定がありますか。科学博物館に行こうかと考えていました。面白そうですね。一緒に行きませんか。もちろん。先に宿題を終わらせなければなりませんが、正午までには空いているはずです。",qs:[["Where are they thinking of going?",["A science museum","A shopping mall","A park"],0],["What does one speaker need to finish?",["A report at work","Homework","A book"],1],["When will that speaker probably be free?",["In the morning","By noon","In the evening"],1]]}
+,{id:7,level:"高校基礎",length:"long",category:"news",title:"Public Transportation",text:"Several cities are trying to make public transportation more convenient. Some have introduced contactless payment, while others are increasing the number of buses during busy hours. These changes may encourage more people to leave their cars at home. However, experts say that services must also be reliable, especially in areas where buses and trains do not run frequently.",ja:"いくつかの都市では公共交通機関をより便利にしようとしています。非接触決済を導入した都市もあれば、混雑する時間帯のバスの本数を増やしている都市もあります。こうした変化は、より多くの人に車を家に置いて出かけるよう促すかもしれません。しかし専門家は、特にバスや電車の運行本数が少ない地域では、サービスの信頼性も必要だと述べています。",qs:[["What have some cities introduced?",["Contactless payment","Free bicycles","New airports"],0],["What may these changes encourage people to do?",["Drive farther","Use public transportation","Move away"],1],["What do experts say is also important?",["Reliable service","More parking spaces","Higher ticket prices"],0]]}
+,{id:8,level:"大学受験",length:"long",category:"school",title:"The Value of Public Libraries",text:"Public libraries are sometimes judged by the number of books they lend, but this measure overlooks many of their roles. Libraries provide access to digital resources, offer quiet places to study, and organize activities that bring local residents together. In communities where not everyone has a reliable internet connection or a suitable place to work, these services can make a significant difference. Their value, therefore, should be considered in broader social terms.",ja:"公共図書館は貸し出す本の数で評価されることがありますが、この基準では図書館の多くの役割が見落とされます。図書館はデジタル資料へのアクセスを提供し、静かに勉強できる場所を用意し、地域住民を結びつける活動を企画します。安定したインターネット接続や適切な作業場所を誰もが持っているわけではない地域では、こうしたサービスが大きな違いを生みます。したがって、その価値はより広い社会的観点から考えるべきです。",qs:[["What does the passage say is an incomplete way to judge libraries?",["By the number of books lent","By the size of the building","By their opening hours"],0],["Which service is mentioned?",["Providing quiet study spaces","Offering medical treatment","Teaching driving"],0],["What is the main argument?",["Libraries have broader social value","Libraries should lend fewer books","Digital resources are unnecessary"],0]]}
+,{id:9,level:"中学基礎",length:"short",category:"school",title:"After School",text:"I have a piano lesson after school today. It starts at four thirty, so I need to leave the classroom early.",ja:"今日は放課後にピアノのレッスンがあります。4時半に始まるので、早めに教室を出る必要があります。",qs:[["What lesson does the speaker have?",["A piano lesson","An English lesson","A tennis lesson"],0],["When does it start?",["Four o'clock","Four thirty","Five o'clock"],1],["Why must the speaker leave early?",["To catch a train","To meet a friend","To get to the lesson"],2]]}
+,{id:10,level:"中学標準",length:"medium",category:"daily",title:"A Lost Wallet",text:"I think I left my wallet in the café. Did you check your bag? Yes, I did. I called the café a few minutes ago, and the staff said they had found it near the window. That's good news. I'll go back and pick it up after lunch.",ja:"カフェに財布を置き忘れたと思います。かばんを確認しましたか。はい。数分前にカフェへ電話したところ、店員さんが窓の近くで見つけたと言っていました。それはよかったですね。昼食後に戻って受け取ります。",qs:[["Where was the wallet found?",["Near the door","Near the window","On a bus"],1],["Who found it?",["A café staff member","A teacher","A police officer"],0],["When will the speaker pick it up?",["Before breakfast","During class","After lunch"],2]]}
+
+];
+let current=null, currentReviewMode=false, lastRate=1;
+const $=id=>document.getElementById(id);
+const getHistory=()=>JSON.parse(localStorage.getItem("ell_history")||"[]");
+const norm=s=>(s||"").toLowerCase().replace(/[.,!?;:'"()]/g," ").replace(/\s+/g," ").trim();
+function speak(text,slow=false){if(!("speechSynthesis" in window)){alert("このブラウザでは音声読み上げに対応していません。");return}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=slow?.78:1;speechSynthesis.speak(u)}
+function setTab(id){document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.tab===id));["study","review","record"].forEach(x=>$(x).classList.toggle("hidden",x!==id));refresh()}
+function render(){if(!current)return;$("meta").textContent=current.level+" ・ "+({short:"短文",medium:"中文",long:"長文",custom:"自由選択"}[current.length]||"自由選択")+(currentReviewMode?" ・ 復習":"");$("editPassageBox").classList.add("hidden");$("lessonTitle").textContent=current.title;$("dictation").value="";$("meaning").value="";$("feedback").classList.add("hidden");$("quiz").innerHTML=current.qs?.length?"<h3>③ 内容理解（"+current.qs.length+"問）</h3>"+current.qs.map((q,i)=>`<div class="question"><b>${i+1}. ${q[0]}</b>${q[1].map((c,j)=>`<label class="choice"><input type="radio" name="q${i}" value="${j}"> ${c}</label>`).join("")}</div>`).join(""):"<div class=\"notice\">この自由入力英文には、内容に即した正解を保証できる問題がありません。誤った問題を出さないため、内容理解クイズは省略します。</div>";setTab("study")}
+function choose(){let level=$("level").value,len=$("length").value,cat=$("category").value;let pool=lessons.filter(x=>(x.level===level||level==="中学標準"&&["中学基礎","中学標準"].includes(x.level)||level==="高校基礎"&&["高校基礎","中学標準"].includes(x.level)||level==="大学受験")&&x.length===len&&(cat==="all"||x.category===cat));if(!pool.length)pool=lessons.filter(x=>x.length===len);if(!pool.length)pool=lessons;current=pool[Math.floor(Math.random()*pool.length)];currentReviewMode=false;render()}
+function launchReview(item){current=lessons.find(x=>x.id===item.id)||{...item,qs:[]};if(!current.qs?.length){current.qs=[]}currentReviewMode=true;render()}
+function scoreDictation(user,correct){let a=norm(user).split(" ").filter(Boolean),b=norm(correct).split(" ").filter(Boolean);if(!a.length)return {pct:0,missing:b,extra:[],replacements:[]};const dp=Array.from({length:b.length+1},()=>Array(a.length+1).fill(0));for(let i=0;i<=b.length;i++)dp[i][0]=i;for(let j=0;j<=a.length;j++)dp[0][j]=j;for(let i=1;i<=b.length;i++)for(let j=1;j<=a.length;j++)dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(b[i-1]===a[j-1]?0:1));let i=b.length,j=a.length,missing=[],extra=[],replacements=[];while(i||j){if(i&&j&&b[i-1]===a[j-1]){i--;j--;continue}if(i&&j&&dp[i][j]===dp[i-1][j-1]+1){replacements.unshift({expected:b[i-1],entered:a[j-1]});i--;j--;continue}if(i&&dp[i][j]===dp[i-1][j]+1){missing.unshift(b[i-1]);i--;continue}extra.unshift(a[j-1]);j--}const edits=dp[b.length][a.length];return {pct:Math.max(0,Math.round((1-edits/Math.max(1,b.length))*100)),missing,extra,replacements}}
+function analyze(item){let d=scoreDictation(item.dictation,item.text);let qs=item.answers||[];let right=qs.filter((v,i)=>v===item.correctAnswers?.[i]).length;let notes=[];if(!item.dictation.trim())notes.push("書き取りが未入力です。まず短い英文から一文ずつ聞く練習をしましょう。");else if(d.pct<70)notes.push("英文の書き取りに抜け・聞き違いがあります。低速再生や一文ずつの確認が効果的です。");else notes.push("書き取りは比較的よくできています。次は速度を通常にして挑戦しましょう。");if(item.meaning.trim().length<15)notes.push("日本語要約が短めです。誰が・何をしたか、理由や結果までまとめる練習をしましょう。");if(item.pct<67)notes.push("内容理解をもう一度確認しましょう。正解だけでなく、本文のどの情報が根拠かを探してください。");return {dictationPct:d.pct,missing:d.missing,extra:d.extra,notes}}
+$("newBtn").onclick=choose;$("randomBtn").onclick=choose;$("reviewQuickBtn").onclick=()=>{setTab("review");reviewMissed()};
+$("playBtn").onclick=()=>current&&speak(current.text);$("pauseBtn").onclick=()=>{if("speechSynthesis"in window)speechSynthesis.pause()};$("slowBtn").onclick=()=>current&&speak(current.text,true);
+$("changePassageBtn").onclick=()=>{if(!current){alert("先に問題を出してください。");return}if(($("dictation").value.trim()||$("meaning").value.trim())&&!confirm("入力中の解答は消えます。英文を変更しますか？"))return;$("customTitle").value=current.title;$("customText").value=current.text;$("customJa").value=current.ja;$("editPassageBox").classList.remove("hidden")};
+$("cancelEditBtn").onclick=()=>$("editPassageBox").classList.add("hidden");
+$("applyPassageBtn").onclick=()=>{let t=$("customText").value.trim();if(!t){alert("英文を入力してください。");return}current={...current,id:"custom-"+Date.now(),title:$("customTitle").value.trim()||"自分で選んだ英文",text:t,ja:$("customJa").value.trim()||"（日本語訳未登録）",qs:[],level:"自由選択",length:"custom"};currentReviewMode=false;$("editPassageBox").classList.add("hidden");render()};
+$("nextPassageBtn").onclick=()=>{if(($("dictation").value.trim()||$("meaning").value.trim())&&!confirm("入力中の解答は保存されません。別の英文に切り替えますか？"))return;choose()};
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$("submitBtn").onclick=()=>{if(!current){alert("先に問題を出してください。");return}let answers=current.qs.map((q,i)=>{let v=document.querySelector(`input[name="q${i}"]:checked`);return v?Number(v.value):-1});let correct=answers.filter((a,i)=>a===current.qs[i][2]).length;let pct=current.qs.length?Math.round(correct/current.qs.length*100):0;let item={date:new Date().toISOString(),id:current.id,title:current.title,level:current.level,length:current.length,text:current.text,ja:current.ja,dictation:$("dictation").value,meaning:$("meaning").value,answers,correctAnswers:current.qs.map(q=>q[2]),correct,pct};let h=getHistory();h.unshift(item);localStorage.setItem("ell_history",JSON.stringify(h));let analysis=analyze(item);$("feedback").classList.remove("hidden");$("feedback").innerHTML=`<b>内容理解：${correct}/${current.qs.length}問（${pct}%）</b><p><b>書き取り一致率の目安：${analysis.dictationPct}%</b></p><p><b>聞き取りの確認：</b>${analysis.missing.length?"聞き取れていない可能性のある語："+analysis.missing.map(escapeHtml).join(", "):"明確な抜け語は検出されませんでした。"}${analysis.extra.length?"<br>正解英文にない入力："+analysis.extra.map(escapeHtml).join(", "):""}${analysis.replacements?.length?"<br>別の語として入力された箇所："+analysis.replacements.map(x=>escapeHtml(x.expected)+" → "+escapeHtml(x.entered)).join(", "): ""}</p><p><b>学習アドバイス</b><br>${analysis.notes.join("<br>")}</p><p><b>正しい英文</b><br>${escapeHtml(current.text)}</p><p><b>模範訳</b><br>${escapeHtml(current.ja)}</p><p><b>日本語回答の自己確認</b><br>${item.meaning?.trim()?`自分の回答：${escapeHtml(item.meaning)}<br>模範訳と比べて、人物・場所・行動・目的が含まれているか確認してください。`:'日本語回答は未入力です。模範訳を読み、人物・場所・行動・目的を自分の言葉でまとめてみましょう。'}</p><p class="small">書き取り一致率は単語編集距離による機械的な目安で、発音の正誤を判定するものではありません。日本語回答の意味を自動採点する機能、AIによる文法・聞き取り原因の分析は未実装です。日本語回答の評価を誤って断定しないため、模範訳との比較方式にしています。</p>`;refresh()};
+function reviewMissed(){let h=getHistory();let missed=h.filter(x=>x.pct<100);if(!missed.length){$("reviewList").innerHTML="<p>内容理解で間違えた記録はまだありません。最近の英文から復習できます。</p>";return}renderReviewItems(missed)}
+function renderReviewItems(items){$("reviewList").innerHTML=items.map((x,i)=>`<div class="question"><b>${x.title}</b><div class="small">${x.level} ・ ${x.pct}% ・ ${new Date(x.date).toLocaleString("ja-JP")}</div><p>${x.text}</p><div class="review-actions"><button class="primary" onclick="startSavedReview(${i})">この英文を復習</button><button class="secondary" onclick="speak(${JSON.stringify(x.text).replace(/</g,"\\u003c")})">音声を聞く</button></div></div>`).join("")}
+let activeReviewItems=[];
+window.startSavedReview=i=>launchReview(activeReviewItems[i]);
+function refresh(){let h=getHistory();$("total").textContent=h.length;$("average").textContent=h.length?Math.round(h.reduce((s,x)=>s+x.pct,0)/h.length)+"%":"—";$("historyList").innerHTML=h.length?h.slice(0,20).map(x=>`${new Date(x.date).toLocaleString("ja-JP")}　${x.title}　${x.correct}/3問`).join("<br>"):"まだ記録がありません。";let by={};h.forEach(x=>{by[x.level]??={n:0,s:0};by[x.level].n++;by[x.level].s+=x.pct});$("weaknessList").innerHTML=Object.keys(by).length?Object.entries(by).map(([k,v])=>`${k}：平均${Math.round(v.s/v.n)}%（${v.n}回）`).join("<br>"):"学習を続けると、難易度別の成績を表示します。";let recent=h.slice(0,12);activeReviewItems=recent;$("reviewList").innerHTML=recent.length?recent.map((x,i)=>`<div class="question"><b>${x.title}</b><div class="small">${x.level} ・ 正答率${x.pct}% ・ ${new Date(x.date).toLocaleString("ja-JP")}</div><p>${x.text}</p><div class="review-actions"><button class="primary" onclick="startSavedReview(${i})">この英文を復習</button><button class="secondary" onclick="speak(${JSON.stringify(x.text).replace(/</g,"\\u003c")})">音声を聞く</button></div></div>`).join(""):"まだ記録がありません。"}
+$("missedReviewBtn").onclick=reviewMissed;$("recentReviewBtn").onclick=()=>{let h=getHistory();activeReviewItems=h.slice(0,20);renderReviewItems(activeReviewItems)};
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+$("exportBtn").onclick=()=>{let blob=new Blob([JSON.stringify(getHistory(),null,2)],{type:"application/json"});let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="english-listening-history.json";a.click();URL.revokeObjectURL(a.href)};
+$("clearBtn").onclick=()=>{if(confirm("学習記録をすべて消去します。よろしいですか？")){localStorage.removeItem("ell_history");refresh()}};
+
+// v4 additions: offline, rule-based passage generation and improved local voice controls.
+const v4Scenarios = [
+ {topic:"A Visit to the Museum", place:"the city museum", placeJa:"市立博物館", activity:"an exhibition about space", activityJa:"宇宙についての展示", item:"several important facts", itemJa:"重要な事実をいくつか", person:"Maya", personJa:"マヤ", time:"Saturday morning", timeJa:"土曜日の朝", purpose:"a school project", purposeJa:"学校の課題", verb:"wrote down", verbJa:"書き留めました"},
+ {topic:"Preparing for a School Event", place:"the school gym", placeJa:"学校の体育館", activity:"the spring concert", activityJa:"春のコンサート", item:"a list of tasks", itemJa:"作業のリスト", person:"Daniel", personJa:"ダニエル", time:"Friday afternoon", timeJa:"金曜日の午後", purpose:"the school event", purposeJa:"学校行事", verb:"checked", verbJa:"確認しました"},
+ {topic:"A Weekend at the Library", place:"the public library", placeJa:"公共図書館", activity:"books about ocean animals", activityJa:"海の生き物についての本", item:"two useful books", itemJa:"役に立つ本を2冊", person:"Emma", personJa:"エマ", time:"Sunday afternoon", timeJa:"日曜日の午後", purpose:"a science report", purposeJa:"理科のレポート", verb:"borrowed", verbJa:"借りました"},
+ {topic:"Learning to Cook", place:"her grandparents’ kitchen", placeJa:"祖父母の家の台所", activity:"a simple vegetable soup", activityJa:"簡単な野菜スープ", item:"the recipe", itemJa:"レシピ", person:"Sofia", personJa:"ソフィア", time:"Wednesday evening", timeJa:"水曜日の夕方", purpose:"dinner", purposeJa:"夕食", verb:"followed", verbJa:"従いました"},
+ {topic:"Planning a Bike Trip", place:"a small park near the river", placeJa:"川の近くの小さな公園", activity:"a safe cycling route", activityJa:"安全なサイクリングコース", item:"a map on her phone", itemJa:"携帯電話の地図", person:"Olivia", personJa:"オリビア", time:"early Sunday morning", timeJa:"日曜日の早朝", purpose:"a short bike trip", purposeJa:"短い自転車旅行", verb:"checked", verbJa:"確認しました"},
+ {topic:"A Community Cleanup", place:"the beach", placeJa:"海岸", activity:"a community cleanup", activityJa:"地域の清掃活動", item:"plastic bottles and cans", itemJa:"ペットボトルと缶", person:"Noah", personJa:"ノア", time:"last weekend", timeJa:"先週末", purpose:"the local environment", purposeJa:"地域の環境", verb:"collected", verbJa:"集めました"},
+ {topic:"Getting Ready for an Exam", place:"a quiet study room", placeJa:"静かな自習室", activity:"English vocabulary", activityJa:"英単語", item:"a set of flash cards", itemJa:"単語カード一式", person:"Liam", personJa:"リアム", time:"after dinner", timeJa:"夕食後", purpose:"an important test", purposeJa:"大切な試験", verb:"reviewed", verbJa:"復習しました"},
+ {topic:"Helping a Neighbor", place:"the neighborhood garden", placeJa:"近所の庭", activity:"some young plants", activityJa:"若い植物", item:"a watering can", itemJa:"じょうろ", person:"Ava", personJa:"エイヴァ", time:"Thursday afternoon", timeJa:"木曜日の午後", purpose:"her neighbor’s garden", purposeJa:"近所の人の庭", verb:"used", verbJa:"使いました"},
+ {topic:"A Visit to an Art Gallery", place:"the local art gallery", placeJa:"地元の美術館", activity:"different styles of painting", activityJa:"さまざまな絵画の様式", item:"a few sketches", itemJa:"いくつかのスケッチ", purpose:"an art assignment", purposeJa:"美術の課題", verb:"made", verbJa:"作りました"},
+ {topic:"A Day on a Farm", place:"a nearby farm", placeJa:"近くの農場", activity:"how vegetables are grown", activityJa:"野菜の育て方", item:"some notes about the crops", itemJa:"作物についてのメモ", purpose:"a science report", purposeJa:"理科のレポート", verb:"wrote", verbJa:"書きました"},
+ {topic:"Finding a Bus Route", place:"the main train station", placeJa:"主要な駅", activity:"the local bus routes", activityJa:"地域のバス路線", item:"a timetable", itemJa:"時刻表", purpose:"a short trip", purposeJa:"短い旅行", verb:"checked", verbJa:"確認しました"},
+ {topic:"Helping at an Animal Shelter", place:"the animal shelter", placeJa:"動物保護施設", activity:"how rescued animals are cared for", activityJa:"保護された動物の世話の仕方", item:"old towels and pet food", itemJa:"古いタオルとペットフード", purpose:"the shelter staff", purposeJa:"施設の職員", verb:"brought", verbJa:"持って行きました"},
+ {topic:"A Local History Project", place:"the town history center", placeJa:"町の歴史資料館", activity:"the history of the area", activityJa:"その地域の歴史", item:"several photographs", itemJa:"何枚かの写真", purpose:"a history presentation", purposeJa:"歴史の発表", verb:"took", verbJa:"撮影しました"},
+ {topic:"Studying the River", place:"the riverside park", placeJa:"川沿いの公園", activity:"water quality", activityJa:"水質", item:"a water sample", itemJa:"水のサンプル", purpose:"a science activity", purposeJa:"理科の活動", verb:"collected", verbJa:"採取しました"},
+ {topic:"Practicing for a Concert", place:"the school music room", placeJa:"学校の音楽室", activity:"a new song", activityJa:"新しい曲", item:"the lyrics", itemJa:"歌詞", purpose:"a school performance", purposeJa:"学校での発表", verb:"practiced", verbJa:"練習しました"},
+ {topic:"Shopping for Dinner", place:"the public market", placeJa:"公設市場", activity:"seasonal foods", activityJa:"旬の食べ物", item:"a shopping list", itemJa:"買い物リスト", purpose:"a family dinner", purposeJa:"家族の夕食", verb:"prepared", verbJa:"用意しました"}
+];
+let v4GeneratedCount = Number(localStorage.getItem('ell_v4_generated_count')||0);
+function shuffleV4(a){return [...a].sort(()=>Math.random()-.5)}
+function makeV4Passage(){
+ const base=v4Scenarios[Math.floor(Math.random()*v4Scenarios.length)];
+ const names=[['Maya','マヤ'],['Emma','エマ'],['Sofia','ソフィア'],['Olivia','オリビア'],['Ava','エイヴァ'],['Chloe','クロエ']];
+ const times=[['on Saturday morning','土曜日の朝'],['on Sunday afternoon','日曜日の午後'],['on Wednesday evening','水曜日の夕方'],['on Friday afternoon','金曜日の午後'],['after school','放課後'],['early on Monday','月曜日の早い時間']];
+ const n=names[Math.floor(Math.random()*names.length)],tm=times[Math.floor(Math.random()*times.length)];
+ const x={...base,person:n[0],personJa:n[1],time:tm[0],timeJa:tm[1]};
+ const sentences=[`${x.person} visited ${x.place} ${x.time}.`,`She wanted to learn more about ${x.activity}.`,`She ${x.verb} ${x.item} to help with ${x.purpose}.`,`She felt happy because the visit was useful.`];
+ const jaSentences=[`${x.personJa}は${x.timeJa}に${x.placeJa}を訪れました。`,`彼女は${x.activityJa}についてもっと知りたいと思っていました。`,`彼女は${x.purposeJa}のために、${x.itemJa}を${x.verbJa}。`,`その訪問が役に立ったので、彼女はうれしく感じました。`];
+ const count=$('length').value==='short'?3:($('length').value==='medium'?3:4);
+ const text=sentences.slice(0,count).join(' '); const ja=jaSentences.slice(0,count).join('');
+ const makeQ=(question,correct,wrong)=>{const options=shuffleV4([correct,...wrong]);return [question,options,options.indexOf(correct)]};
+ const qs=[
+  makeQ(`Where did ${x.person} go?`,x.place,['the train station','a shopping center']),
+  makeQ(`What did she want to learn about?`,x.activity,['the history of music','local weather']),
+  makeQ(`Why did she do that?`,`To help with ${x.purpose}`,['To meet a friend','To buy some food'])
+ ];
+ v4GeneratedCount++;localStorage.setItem('ell_v4_generated_count',String(v4GeneratedCount));
+ return {id:'v4gen-'+Date.now()+'-'+v4GeneratedCount,level:$('level').value,length:$('length').value,category:$('category').value==='all'?'daily':$('category').value,title:x.topic+' #'+v4GeneratedCount,text,ja,qs,source:'端末内自動作成（確認済みの文型・語彙データを組み合わせ）'};
+}
+$('autoNewBtn').onclick=()=>{if(($('dictation').value.trim()||$('meaning').value.trim())&&!confirm('入力中の解答は保存されません。新しい英文を作成しますか？'))return;current=makeV4Passage();currentReviewMode=false;render();$('meta').textContent+=' ・端末内自動作成';$('sourceStatus').textContent='教材：端末内自動作成（累計 '+v4GeneratedCount+' 件）';};
+function getEnglishVoices(){if(!('speechSynthesis'in window))return;const voices=speechSynthesis.getVoices().filter(v=>/^en(-|_)/i.test(v.lang));const sel=$('voiceSelect');const old=sel.value;sel.innerHTML='<option value="">端末の標準英語音声</option>';voices.forEach((v,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o)});if(old)sel.value=old;window.v4Voices=voices;}
+if('speechSynthesis'in window){getEnglishVoices();speechSynthesis.onvoiceschanged=getEnglishVoices;}
+function v4Speak(text,rate=1){if(!('speechSynthesis'in window)){alert('このブラウザは音声読み上げに対応していません。');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate;const i=$('voiceSelect').value;if(i!==''&&window.v4Voices?.[Number(i)])u.voice=window.v4Voices[Number(i)];speechSynthesis.speak(u)}
+$('playBtn').onclick=()=>current&&v4Speak(current.text,1);
+$('slowBtn').onclick=()=>current&&v4Speak(current.text,.78);
+$('restartBtn').onclick=()=>current&&v4Speak(current.text,lastRate||1);
+$('sentenceBtn').onclick=()=>{if(!current)return;const sentences=current.text.match(/[^.!?]+[.!?]?/g)||[current.text];let i=0;const playNext=()=>{if(i>=sentences.length)return;const u=new SpeechSynthesisUtterance(sentences[i++].trim());u.lang='en-US';u.rate=1;const vi=$('voiceSelect').value;if(vi!==''&&window.v4Voices?.[Number(vi)])u.voice=window.v4Voices[Number(vi)];u.onend=playNext;speechSynthesis.speak(u)};speechSynthesis.cancel();playNext()};
+// Save source label in records when the generated passage is submitted.
+const v4OriginalSubmit=$('submitBtn').onclick;
+$('submitBtn').onclick=()=>{v4OriginalSubmit();if(current&&current.source){const h=getHistory();if(h[0]&&h[0].id===current.id){h[0].source=current.source;localStorage.setItem('ell_history',JSON.stringify(h));}}};
+
+refresh();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch((error) => {
+      console.warn('Service worker registration failed:', error);
+    });
+  });
+}
+</script>
+</body></html>
