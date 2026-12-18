@@ -4,9 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172554">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>English Listening Lab</title>
+<link rel="manifest" href="./manifest.json">
+<title>English Listening Lab v5</title>
 <style>
 :root{font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;color:#172033;background:#f4f6fb}
 *{box-sizing:border-box}body{margin:0}header{background:#172554;color:white;padding:22px 18px 18px}
@@ -39,6 +38,7 @@ footer{text-align:center;color:#64748b;font-size:11px;padding:20px}
 <button class="tab active" data-tab="study">学習</button>
 <button class="tab" data-tab="review">復習</button>
 <button class="tab" data-tab="record">学習記録</button>
+<button class="tab" data-tab="news">ニュース教材</button>
 </nav>
 <section id="study">
 <div class="panel">
@@ -91,8 +91,18 @@ footer{text-align:center;color:#64748b;font-size:11px;padding:20px}
 <div class="panel"><h3>苦手分野の目安</h3><div id="weaknessList" class="small">学習を続けると、難易度別の成績を表示します。</div></div>
 <div class="panel"><h3>データ管理</h3><button class="secondary" id="exportBtn">記録をバックアップ（JSON）</button><button class="secondary" id="clearBtn" style="margin-left:6px">記録を消去</button></div>
 </section>
+
+<section id="news" class="hidden">
+<div class="panel">
+<h2>BBC World News から英文を補充</h2>
+<p class="small">GitHub Actions が定期的にRSSを取得し、見出しと短い概要を更新します。記事全文は転載せず、BBCの元記事へリンクします。</p>
+<div class="controls"><button class="primary" id="refreshNewsBtn">ニュースを読み込む</button></div>
+<div id="newsStatus" class="notice">ニュース一覧を読み込んでいます。</div>
+<div id="newsList"></div>
+</div>
+</section>
 </main>
-<footer>改訂v4 · 学習記録・生成教材はこの端末のブラウザ内に保存されます。定期的にJSONバックアップを作成してください。</footer>
+<footer>改訂v5 · 学習記録はこの端末のブラウザ内に保存されます。ニュースはBBC RSSから定期更新されます。</footer>
 <script>
 const lessons=[
 {id:1,level:"中学基礎",length:"short",category:"daily",title:"A Busy Morning",text:"I usually get up at seven. I eat breakfast with my family, and then I walk to school.",ja:"私はたいてい7時に起きます。家族と朝食を食べ、それから歩いて学校へ行きます。",qs:[["What time does the speaker usually get up?",["At six","At seven","At eight"],1],["Who does the speaker eat breakfast with?",["Friends","Teachers","Family"],2],["How does the speaker go to school?",["By bus","On foot","By train"],1]]},
@@ -112,7 +122,7 @@ const $=id=>document.getElementById(id);
 const getHistory=()=>JSON.parse(localStorage.getItem("ell_history")||"[]");
 const norm=s=>(s||"").toLowerCase().replace(/[.,!?;:'"()]/g," ").replace(/\s+/g," ").trim();
 function speak(text,slow=false){if(!("speechSynthesis" in window)){alert("このブラウザでは音声読み上げに対応していません。");return}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=slow?.78:1;speechSynthesis.speak(u)}
-function setTab(id){document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.tab===id));["study","review","record"].forEach(x=>$(x).classList.toggle("hidden",x!==id));refresh()}
+function setTab(id){document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.tab===id));["study","review","record","news"].forEach(x=>$(x).classList.toggle("hidden",x!==id));refresh()}
 function render(){if(!current)return;$("meta").textContent=current.level+" ・ "+({short:"短文",medium:"中文",long:"長文",custom:"自由選択"}[current.length]||"自由選択")+(currentReviewMode?" ・ 復習":"");$("editPassageBox").classList.add("hidden");$("lessonTitle").textContent=current.title;$("dictation").value="";$("meaning").value="";$("feedback").classList.add("hidden");$("quiz").innerHTML=current.qs?.length?"<h3>③ 内容理解（"+current.qs.length+"問）</h3>"+current.qs.map((q,i)=>`<div class="question"><b>${i+1}. ${q[0]}</b>${q[1].map((c,j)=>`<label class="choice"><input type="radio" name="q${i}" value="${j}"> ${c}</label>`).join("")}</div>`).join(""):"<div class=\"notice\">この自由入力英文には、内容に即した正解を保証できる問題がありません。誤った問題を出さないため、内容理解クイズは省略します。</div>";setTab("study")}
 function choose(){let level=$("level").value,len=$("length").value,cat=$("category").value;let pool=lessons.filter(x=>(x.level===level||level==="中学標準"&&["中学基礎","中学標準"].includes(x.level)||level==="高校基礎"&&["高校基礎","中学標準"].includes(x.level)||level==="大学受験")&&x.length===len&&(cat==="all"||x.category===cat));if(!pool.length)pool=lessons.filter(x=>x.length===len);if(!pool.length)pool=lessons;current=pool[Math.floor(Math.random()*pool.length)];currentReviewMode=false;render()}
 function launchReview(item){current=lessons.find(x=>x.id===item.id)||{...item,qs:[]};if(!current.qs?.length){current.qs=[]}currentReviewMode=true;render()}
@@ -188,16 +198,82 @@ $('sentenceBtn').onclick=()=>{if(!current)return;const sentences=current.text.ma
 const v4OriginalSubmit=$('submitBtn').onclick;
 $('submitBtn').onclick=()=>{v4OriginalSubmit();if(current&&current.source){const h=getHistory();if(h[0]&&h[0].id===current.id){h[0].source=current.source;localStorage.setItem('ell_history',JSON.stringify(h));}}};
 
-refresh();
-</script>
-
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./service-worker.js').catch((error) => {
-      console.warn('Service worker registration failed:', error);
-    });
-  });
+// v5: scheduled BBC RSS cache, clearer voice selection, and evidence-based feedback.
+const V5_NEWS_URL = './news.json';
+let v5NewsItems = [];
+function v5SafeText(s){return String(s||'').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim();}
+function v5RenderNews(items){
+ const host=$('newsList');
+ if(!items.length){host.innerHTML='<p class="small">ニュースデータがまだありません。GitHub Actionsの初回実行後に表示されます。通常の収録教材は引き続き利用できます。</p>';return;}
+ host.innerHTML=items.map((x,i)=>`<div class="question"><b>${escapeHtml(x.title)}</b><p>${escapeHtml(x.description||'')}</p><div class="small">${escapeHtml(x.published||'')} · ${escapeHtml(x.source||'BBC World News')}</div><div class="controls"><button class="primary" data-news-study="${i}">このニュースで練習</button><a class="secondary" style="display:inline-block;text-decoration:none;border-radius:12px;padding:11px 14px" href="${escapeHtml(x.link)}" target="_blank" rel="noopener">元記事</a><a class="secondary" style="display:inline-block;text-decoration:none;border-radius:12px;padding:11px 14px" href="https://translate.google.com/?sl=en&tl=ja&text=${encodeURIComponent((x.title+' '+(x.description||'' )).slice(0,1800))}&op=translate" target="_blank" rel="noopener">日本語訳を確認</a></div></div>`).join('');
+ host.querySelectorAll('[data-news-study]').forEach(b=>b.addEventListener('click',()=>v5StartNewsLesson(Number(b.dataset.newsStudy))));
 }
+async function v5LoadNews(){
+ $('newsStatus').textContent='ニュースを確認しています…';
+ try{
+  const r=await fetch(V5_NEWS_URL+'?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok) throw new Error('news.json がまだ公開されていません');
+  const data=await r.json();v5NewsItems=Array.isArray(data.items)?data.items:[];
+  $('newsStatus').textContent=`最終更新：${data.updatedAt||'不明'} ／ ${v5NewsItems.length}件 · 出典：BBC World News RSS`;
+  v5RenderNews(v5NewsItems);
+ }catch(e){$('newsStatus').textContent='ニュースの自動取得データはまだ利用できません。GitHub Actionsの初回実行または通信を確認してください。収録教材・端末内作成教材は利用できます。';v5RenderNews([]);}
+}
+function v5StartNewsLesson(i){
+ const x=v5NewsItems[i];if(!x)return;
+ const titles=v5NewsItems.filter((_,j)=>j!==i).slice(0,2).map(z=>z.title);
+ const options=[x.title,...titles];while(options.length<3)options.push('Not stated in this report');
+ const shuffled=options.map((v)=>({v,k:v===x.title})).sort(()=>Math.random()-.5);
+ current={id:'bbc-'+(x.guid||x.link||Date.now()),level:'高校基礎',length:'custom',category:'news',title:x.title,text:[x.title,x.description].filter(Boolean).join('. '),ja:'',qs:[['What is the main topic of this report?',shuffled.map(z=>z.v),shuffled.findIndex(z=>z.k)],['Where can you check the original report?',['On the BBC website','Only in this app','In a printed dictionary'],0]],source:'BBC World News RSS'};
+ currentReviewMode=false;render();$('sourceStatus').textContent='教材：BBC World News RSS（見出し・概要）';$('meta').textContent+=' ・BBCニュース';
+ $('instruction').textContent='ニュースの見出しと概要を聞き、内容を書き取って日本語でまとめましょう。日本語訳は「日本語訳を確認」から外部翻訳で確認できます。';
+}
+$('refreshNewsBtn').onclick=v5LoadNews;
+// Prefer a clearly identified English voice; actual naturalness depends on the voices installed on the device.
+function v5RefreshVoices(){
+ if(!('speechSynthesis' in window))return;
+ const voices=speechSynthesis.getVoices().filter(v=>/^en(-|_)/i.test(v.lang));
+ const sel=$('voiceSelect');const old=sel.value;
+ sel.innerHTML='<option value="">端末の標準英語音声</option>';
+ voices.sort((a,b)=>{const score=v=>((/en-US/i.test(v.lang)?4:0)+(/en-GB/i.test(v.lang)?3:0)+(v.localService?1:0));return score(b)-score(a)});
+ voices.forEach((v,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=`${v.name} (${v.lang})${v.localService?' · 端末内':''}`;sel.appendChild(o)});
+ window.v5Voices=voices;if(old)sel.value=old;
+}
+if('speechSynthesis' in window){v5RefreshVoices();speechSynthesis.addEventListener?.('voiceschanged',v5RefreshVoices);}
+function v5Speak(text,rate=1){
+ if(!('speechSynthesis' in window)){alert('このブラウザは音声読み上げに対応していません。');return;}
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate;
+ const v=window.v5Voices?.[Number($('voiceSelect').value)];if($('voiceSelect').value!==''&&v)u.voice=v;
+ speechSynthesis.speak(u);
+}
+$('playBtn').onclick=()=>current&&v5Speak(current.text,1);
+$('slowBtn').onclick=()=>current&&v5Speak(current.text,.82);
+$('restartBtn').onclick=()=>current&&v5Speak(current.text,1);
+// Japanese answer feedback is only scored against explicit key facts for reviewed bilingual lessons.
+const v5Facts={
+ 1:['7時に起きる','家族と朝食','歩いて学校'],2:['学校の図書館','座り心地のよい椅子','グループ学習','授業後'],3:['地域菜園','新鮮な野菜','近隣住民','環境','自治体'],4:['間違い','フィードバック','再挑戦','原因','次に'],5:['中央駅','乗り換え','次の駅'],6:['科学博物館','宿題','正午'],7:['公共交通機関','非接触決済','バス','信頼性'],8:['貸し出す本','デジタル資料','勉強','地域住民','社会的'],9:['ピアノ','4時半','早め'],10:['カフェ','窓の近く','店員','昼食後']
+};
+const v5OriginalSubmit=$('submitBtn').onclick;
+$('submitBtn').onclick=()=>{
+ v5OriginalSubmit();
+ if(!current)return;
+ const box=$('feedback');
+ const facts=v5Facts[current.id];
+ if(facts){
+  const answer=$('meaning').value.trim();const found=facts.filter(f=>answer.includes(f));const missing=facts.filter(f=>!answer.includes(f));
+  const node=document.createElement('div');node.className='result';
+  node.innerHTML=`<b>日本語回答の具体的な確認（キーワード方式）</b><p>重要ポイント ${found.length}/${facts.length} 個を含んでいます。</p><p>含まれていた点：${found.length?found.map(escapeHtml).join('・'):'まだ検出できません'}</p><p>補うとよい点：${missing.length?missing.map(escapeHtml).join('・'):'主要な確認語は含まれています'}</p><p class="small">これは登録された重要語句の有無を確認する方式です。言い換えや文脈まで理解するAI採点ではありません。</p>`;
+  box.appendChild(node);
+ } else if(current.source==='BBC World News RSS'){
+  const node=document.createElement('div');node.className='result';
+  node.innerHTML='<b>日本語回答について</b><p>このニュースには検証済みの日本語模範訳が登録されていないため、意味の正誤は採点しません。「日本語訳を確認」から外部翻訳を確認し、事実関係を比べてください。</p>';
+  box.appendChild(node);
+ }
+};
+// Add a source note and fetch news on first visit to the tab.
+const v5SetTab=setTab;
+setTab=function(id){v5SetTab(id);if(id==='news'&&!v5NewsItems.length)v5LoadNews();};
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}
+
+refresh();
 </script>
 </body></html>
